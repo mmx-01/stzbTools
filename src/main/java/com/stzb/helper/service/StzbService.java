@@ -19,6 +19,9 @@ public class StzbService {
     private static final Gson gson = new Gson();
 
     @Autowired
+    private TeamUserService teamUserService;
+
+    @Autowired
     private TeamUserRepository teamUserRepository;
 
     @Autowired
@@ -243,5 +246,9 @@ public class StzbService {
 
     public List<BookData> getBookDataList() {
         return bookDataRepository.findAllByOrderByCapturedAtDesc();
+    }
+
+    public Map<String, Object> getGroupStats(String group) {
+        return teamUserService.getGroupStats(group);
     }
 }

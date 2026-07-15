@@ -63,7 +63,7 @@ public class DataParser {
         return new String(decoded);
     }
 
-    public static byte[] decodeBookPayload(byte[] buf) {
+    public static byte[] decodeGamePayload(byte[] buf) {
         if (buf == null || buf.length <= 17) {
             return new byte[0];
         }
@@ -74,7 +74,11 @@ public class DataParser {
         if (type == 3) {
             return parseZlibData(Arrays.copyOfRange(buf, 17, buf.length));
         }
-        return new byte[0];
+        return Arrays.copyOfRange(buf, 17, buf.length);
+    }
+
+    public static byte[] decodeBookPayload(byte[] buf) {
+        return decodeGamePayload(buf);
     }
 
     public static JsonObject extractBookDataObject(byte[] data) {

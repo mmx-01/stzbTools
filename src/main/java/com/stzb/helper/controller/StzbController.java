@@ -4,6 +4,7 @@ import com.stzb.helper.global.GlobalVariables;
 import com.stzb.helper.global.LogWriter;
 import com.stzb.helper.global.Response;
 import com.stzb.helper.model.*;
+import com.stzb.helper.npcap.NpcapService;
 import com.stzb.helper.service.StzbService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +22,15 @@ public class StzbController {
 
     @Autowired
     private StzbService stzbService;
+
+    @Autowired
+    private NpcapService npcapService;
+
+    @Autowired
+    private com.stzb.helper.service.ProtocolDiscoveryService protocolDiscoveryService;
+
+    @Autowired
+    private com.stzb.helper.service.HeroDictionaryService heroDictionaryService;
 
     @GetMapping("/teamUser")
     public ResponseEntity<Response> getTeamUser(@RequestParam(required = false) String group) {
@@ -62,6 +72,15 @@ public class StzbController {
         try {
             List<Task> tasks = stzbService.getTaskList();
             return ResponseEntity.ok(Response.success(tasks));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/groupStats")
+    public ResponseEntity<Response> getGroupStats(@RequestParam(required = false) String group) {
+        try {
+            return ResponseEntity.ok(Response.success(stzbService.getGroupStats(group)));
         } catch (Exception e) {
             return ResponseEntity.ok(Response.error(e.getMessage()));
         }
@@ -201,6 +220,154 @@ public class StzbController {
             return ResponseEntity.ok(Response.success(java.util.Collections.emptyList(), "MySQL 模式下不支持数据库切换"));
         } catch (Exception e) {
             return ResponseEntity.ok(Response.error("获取数据库列表失败: " + e.getMessage()));
+        }
+    }
+
+    @GetMapping("/land/info")
+    public ResponseEntity<Response> getLandInfo(
+            @RequestParam(required = false) Integer wid,
+            @RequestParam(required = false) Integer pos,
+            @RequestParam(required = false) Integer x,
+            @RequestParam(required = false) Integer y) {
+        try {
+            Map<String, Object> data = protocolDiscoveryService.getLandInfo(wid, pos, x, y);
+            if (data == null) {
+                return ResponseEntity.ok(Response.error("暂无该土地/要塞数据，请先在游戏里点击对应坐标"));
+            }
+            return ResponseEntity.ok(Response.success(data));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/landTeams")
+    public ResponseEntity<Response> getLandTeams(@RequestParam(required = false) Integer pos) {
+        try {
+            Map<String, Object> data = protocolDiscoveryService.getLandTeams(pos);
+            if (pos != null && data == null) {
+                return ResponseEntity.ok(Response.error("该坐标暂无队伍数据，请先在游戏里点击该土地/要塞/主城"));
+            }
+            return ResponseEntity.ok(Response.success(data));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/capture/protocols")
+    public ResponseEntity<Response> listCapturedProtocols() {
+        try {
+            return ResponseEntity.ok(Response.success(protocolDiscoveryService.listProtocols()));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/capture/protocol/{cmdId}")
+    public ResponseEntity<Response> getCapturedProtocol(@PathVariable int cmdId) {
+        try {
+            Map<String, Object> data = protocolDiscoveryService.getProtocolLatest(cmdId);
+            if (data == null) {
+                return ResponseEntity.ok(Response.error("尚未捕获到 cmdId=" + cmdId + " 的数据"));
+            }
+            return ResponseEntity.ok(Response.success(data));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/hero")
+    public ResponseEntity<Response> listHeroes() {
+        try {
+            return ResponseEntity.ok(Response.success(heroDictionaryService.listAll()));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/hero/unknown")
+    public ResponseEntity<Response> getUnknownHeroIds() {
+        try {
+            return ResponseEntity.ok(Response.success(heroDictionaryService.getUnknownTypeIds()));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/hero/lookup")
+    public ResponseEntity<Response> lookupHeroes(@RequestParam String ids) {
+        try {
+            List<Long> idList = Arrays.stream(ids.split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .map(Long::parseLong)
+                    .toList();
+            return ResponseEntity.ok(Response.success(heroDictionaryService.lookupIds(idList)));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error("ids 格式错误，示例: /api/hero/lookup?ids=14497,15302"));
+        }
+    }
+
+    @GetMapping("/hero/{heroId}")
+    public ResponseEntity<Response> getHero(@PathVariable long heroId) {
+        try {
+            return heroDictionaryService.findById(heroId)
+                    .map(ref -> ResponseEntity.ok(Response.success(ref)))
+                    .orElseGet(() -> ResponseEntity.ok(Response.error("尚未学习到 heroId=" + heroId + "，请在游戏里点开该武将详情")));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @PostMapping("/hero")
+    public ResponseEntity<Response> learnHero(@RequestBody Map<String, Object> body) {
+        try {
+            long heroId = ((Number) body.get("hero_id")).longValue();
+            String heroName = (String) body.get("hero_name");
+            Integer level = body.get("level") instanceof Number n ? n.intValue() : null;
+            Integer star = body.get("star") instanceof Number n ? n.intValue() : null;
+            HeroReference ref = heroDictionaryService.learn(heroId, heroName, "manual", null, level, star, null);
+            if (ref == null) {
+                return ResponseEntity.ok(Response.error("hero_id 应为1000~200000，hero_name 应为2~6字纯中文武将名"));
+            }
+            return ResponseEntity.ok(Response.success(ref, "武将已保存"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error("请传 JSON: {\"hero_id\":10002,\"hero_name\":\"关羽\"}"));
+        }
+    }
+
+    @PostMapping("/hero/purge")
+    public ResponseEntity<Response> purgeInvalidHeroes() {
+        try {
+            int removed = heroDictionaryService.purgeInvalidEntries();
+            Map<String, Object> result = new HashMap<>();
+            result.put("removed", removed);
+            result.put("remaining", heroDictionaryService.listAll());
+            result.put("unknown", heroDictionaryService.getUnknownTypeIds());
+            return ResponseEntity.ok(Response.success(result, "已清理误学条目并同步内置表"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @PostMapping("/hero/reimport-seed")
+    public ResponseEntity<Response> reimportHeroSeed() {
+        try {
+            heroDictionaryService.reimportBuiltinSeed();
+            Map<String, Object> result = new HashMap<>();
+            result.put("heroes", heroDictionaryService.listAll());
+            result.put("unknown", heroDictionaryService.getUnknownTypeIds());
+            return ResponseEntity.ok(Response.success(result, "已重新导入 hero_seed.json"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/capture/status")
+    public ResponseEntity<Response> getCaptureStatus() {
+        try {
+            return ResponseEntity.ok(Response.success(npcapService.getCaptureStatus()));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
         }
     }
 

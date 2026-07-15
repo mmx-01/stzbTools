@@ -23,7 +23,7 @@ public class GamePacketHandler {
     private static final Gson gson = new Gson();
 
     @Autowired
-    private TeamUserRepository teamUserRepository;
+    private com.stzb.helper.service.TeamUserService teamUserService;
 
     @Autowired
     private ReportRepository reportRepository;
@@ -34,26 +34,35 @@ public class GamePacketHandler {
     @Autowired
     private com.stzb.helper.service.BookDataService bookDataService;
 
+    @Autowired
+    private com.stzb.helper.service.ProtocolDiscoveryService protocolDiscoveryService;
+
     private boolean databaseSelected = false;
 
-    public static boolean isLikelyGamePacket(byte[] buf) {
+    public static boolean isValidGamePacketStructure(byte[] buf) {
         if (buf == null || buf.length < 17) {
             return false;
         }
         java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(buf);
         int bufsize = buffer.getInt(0);
-        int cmdId = buffer.getInt(4);
-        if (cmdId != 103 && cmdId != 92 && cmdId != 3686) {
-            return false;
-        }
         if (buf[12] != 3 && buf[12] != 5) {
             return false;
         }
         return bufsize > 0 && bufsize <= buf.length + 1024;
     }
 
+    /** @deprecated use {@link #isValidGamePacketStructure(byte[])} for capture; kept for proxy filter */
+    public static boolean isLikelyGamePacket(byte[] buf) {
+        if (!isValidGamePacketStructure(buf)) {
+            return false;
+        }
+        java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(buf);
+        int cmdId = buffer.getInt(4);
+        return cmdId == 103 || cmdId == 92 || cmdId == 3686;
+    }
+
     public void handleRawBuffer(byte[] buf, String srcIP, String dstIP, ExecutorService executorService) {
-        if (!isLikelyGamePacket(buf)) {
+        if (!isValidGamePacketStructure(buf)) {
             return;
         }
 
@@ -74,7 +83,10 @@ public class GamePacketHandler {
                 return;
             }
             handleBookData(data, srcIP, dstIP, executorService);
+            return;
         }
+
+        executorService.submit(() -> protocolDiscoveryService.capture(cmdId, buf, srcIP, dstIP));
     }
 
     public void handlePacket(int cmdId, byte[] data, String srcIP, String dstIP, ExecutorService executorService) {
@@ -151,10 +163,7 @@ public class GamePacketHandler {
                 }
 
                 logger.write("同盟成员消息解析成功！共" + teamUsers.size() + "人");
-                teamUserRepository.saveAll(teamUsers);
-                if (!ids.isEmpty()) {
-                    teamUserRepository.deleteByIdNotIn(ids);
-                }
+                teamUserService.syncTeamUsers(teamUsers, ids);
             } catch (Exception e) {
                 logger.write("解析同盟成员消息失败: " + e.getMessage());
             }

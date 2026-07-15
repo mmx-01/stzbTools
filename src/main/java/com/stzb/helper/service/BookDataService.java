@@ -16,6 +16,9 @@ public class BookDataService {
     @Autowired
     private BookDataRepository bookDataRepository;
 
+    @Autowired
+    private HeroDictionaryService heroDictionaryService;
+
     @Transactional
     public BookData saveAndPrint(byte[] data, String gameServerIp, String localIp) {
         BookData book = DataParser.buildBookData(data, gameServerIp, localIp);
@@ -26,6 +29,9 @@ public class BookDataService {
 
         printBookData(book);
         BookData saved = bookDataRepository.save(book);
+        if (saved.getBestTeamHeroId() != null && saved.getBestTeamHeroName() != null) {
+            heroDictionaryService.learnFromBookData(saved.getBestTeamHeroId(), saved.getBestTeamHeroName());
+        }
         logger.write("主公簿数据已保存到 MySQL 表 book_data, id=" + saved.getId() + " (数据库: stzb)");
         return saved;
     }

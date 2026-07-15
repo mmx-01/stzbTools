@@ -16,7 +16,7 @@ public interface TeamUserRepository extends JpaRepository<TeamUser, Integer> {
     @Query("SELECT DISTINCT t.group FROM TeamUser t")
     List<String> findDistinctGroups();
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("DELETE FROM TeamUser t WHERE t.id NOT IN :ids")
     void deleteByIdNotIn(@Param("ids") List<Integer> ids);
 }

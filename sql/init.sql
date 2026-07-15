@@ -11,6 +11,14 @@ CREATE TABLE IF NOT EXISTS team_user (
     PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='同盟成员';
 
+CREATE TABLE IF NOT EXISTS team_user_wu_baseline (
+    user_id INTEGER NOT NULL COMMENT '成员ID',
+    week_key VARCHAR(16) NOT NULL COMMENT '本周一日期，如2026-07-01',
+    baseline_wu INTEGER DEFAULT NULL COMMENT '本周首次同步时的武勋基准',
+    created_at BIGINT DEFAULT NULL COMMENT '基准记录时间Unix秒',
+    PRIMARY KEY (user_id, week_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='成员本周武勋基准';
+
 CREATE TABLE IF NOT EXISTS task (
     id INTEGER NOT NULL AUTO_INCREMENT COMMENT '任务ID',
     status INTEGER DEFAULT NULL COMMENT '状态：0进行中，1已完成',
@@ -231,6 +239,18 @@ CREATE TABLE IF NOT EXISTS book_data (
     PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='主公簿数据';
 
+CREATE TABLE IF NOT EXISTS hero_reference (
+    hero_id BIGINT NOT NULL COMMENT '武将类型ID',
+    hero_name VARCHAR(64) NOT NULL COMMENT '武将名称',
+    source VARCHAR(64) DEFAULT NULL COMMENT '来源：book_data/protocol:6314/manual等',
+    source_cmd_id INTEGER DEFAULT NULL COMMENT '来源协议cmdId',
+    level INTEGER DEFAULT NULL COMMENT '等级(若捕获到)',
+    star INTEGER DEFAULT NULL COMMENT '红度/星级(若捕获到)',
+    raw_hint TEXT DEFAULT NULL COMMENT '原始JSON片段',
+    updated_at BIGINT DEFAULT NULL COMMENT '更新时间Unix秒',
+    PRIMARY KEY (hero_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='武将ID字典(抓包学习)';
+
 ALTER TABLE battle_report ADD INDEX IF NOT EXISTS idx_br_attack_name(attack_name);
 ALTER TABLE battle_report ADD INDEX IF NOT EXISTS idx_br_defend_name(defend_name);
 ALTER TABLE battle_report ADD INDEX IF NOT EXISTS idx_br_attack_union_name(attack_union_name);
@@ -245,3 +265,4 @@ ALTER TABLE team_user ADD INDEX IF NOT EXISTS idx_team_user_name(name);
 ALTER TABLE book_data ADD INDEX IF NOT EXISTS idx_book_data_role_name(role_name);
 ALTER TABLE book_data ADD INDEX IF NOT EXISTS idx_book_data_server(server);
 ALTER TABLE book_data ADD INDEX IF NOT EXISTS idx_book_data_captured_at(captured_at);
+ALTER TABLE hero_reference ADD INDEX IF NOT EXISTS idx_hero_reference_name(hero_name);
