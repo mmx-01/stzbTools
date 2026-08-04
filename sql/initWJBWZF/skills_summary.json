@@ -1,0 +1,66 @@
+{
+  "skill_extra_url": "https://stzb.163.com/json/skill_extra.json?gameid=g10",
+  "skill_list_url": "https://stzb.163.com/json/jineng_list.json",
+  "skills": {
+    "total": 606,
+    "fields": [
+      "desc",
+      "desc(level1)",
+      "disassembleHero1",
+      "disassembleHero2",
+      "disassembleHero3",
+      "dismantling",
+      "distance",
+      "effect",
+      "id",
+      "isAppear",
+      "name",
+      "notice",
+      "probability",
+      "skillCount",
+      "soldierType",
+      "studyDesc",
+      "studyDesc2",
+      "studyStar",
+      "targetShow",
+      "targetType",
+      "type",
+      "zfQuality"
+    ],
+    "by_type": {
+      "主动": 309,
+      "被动": 87,
+      "指挥": 171,
+      "追击": 39
+    },
+    "by_soldierType": {
+      "步": 108,
+      "弓步骑": 265,
+      "骑": 110,
+      "弓": 96,
+      "步骑": 20,
+      "弓步": 6,
+      "弓骑": 1
+    },
+    "by_zfQuality": {
+      "A": 159,
+      "B": 227,
+      "S": 71,
+      "C": 109,
+      "D": 40
+    },
+    "sample_names": [
+      "银龙孤胆",
+      "步步为营",
+      "定军绝战",
+      "先驱突击",
+      "方阵掩杀",
+      "钝兵挫锐",
+      "中郎尽粹",
+      "幽兰洛神",
+      "怯心夺志",
+      "胡笳离愁"
+    ]
+  },
+  "basic_list_total": 516
+}

@@ -1,0 +1,93 @@
+{
+  "hero_url": "https://stzb.163.com/json/hero_extra.json?gameid=g10",
+  "skill_url": "https://stzb.163.com/json/jineng_list.json",
+  "heroes": {
+    "total": 542,
+    "fields": [
+      "attGrow",
+      "attack",
+      "base_hero_id",
+      "cost",
+      "country",
+      "def",
+      "defGrow",
+      "desc",
+      "distance",
+      "group",
+      "groupId",
+      "groupName",
+      "iconId",
+      "id",
+      "methodDesc",
+      "methodDesc1",
+      "methodDesc2",
+      "methodId",
+      "methodId1",
+      "methodId2",
+      "methodName",
+      "methodName1",
+      "methodName2",
+      "name",
+      "policyDesc",
+      "policyId",
+      "policyName",
+      "quality",
+      "ruse",
+      "ruseGrow",
+      "sex",
+      "share_desc",
+      "siege",
+      "siegeGrow",
+      "speed",
+      "speedGrow",
+      "type",
+      "type_availible",
+      "uniqueName"
+    ],
+    "by_country": {
+      "群": 161,
+      "汉": 84,
+      "晋": 31,
+      "蜀": 85,
+      "吴": 85,
+      "魏": 96
+    },
+    "by_cost": {
+      "2.5": 183,
+      "2.0": 93,
+      "1.5": 14,
+      "3.0": 198,
+      "3.5": 42,
+      "4.0": 10,
+      "5.5": 2
+    },
+    "by_quality": {
+      "3-R": 164,
+      "4-SR": 310,
+      "2-UC": 68
+    },
+    "sample_names": [
+      "梁兴",
+      "司马徽",
+      "蔡夫人",
+      "钟会",
+      "张姬",
+      "袁姬",
+      "华佗",
+      "妲己",
+      "妺喜",
+      "褒姒"
+    ]
+  },
+  "skills": {
+    "total": 516,
+    "fields": [
+      "id",
+      "name",
+      "soldierType",
+      "targetShow",
+      "targetType",
+      "type"
+    ]
+  }
+}

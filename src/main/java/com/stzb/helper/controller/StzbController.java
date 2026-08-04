@@ -32,6 +32,9 @@ public class StzbController {
     @Autowired
     private com.stzb.helper.service.HeroDictionaryService heroDictionaryService;
 
+    @Autowired
+    private com.stzb.helper.service.StzbCatalogService stzbCatalogService;
+
     @GetMapping("/teamUser")
     public ResponseEntity<Response> getTeamUser(@RequestParam(required = false) String group) {
         try {
@@ -276,9 +279,18 @@ public class StzbController {
     }
 
     @GetMapping("/hero")
-    public ResponseEntity<Response> listHeroes() {
+    public ResponseEntity<Response> listHeroes(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String country) {
         try {
-            return ResponseEntity.ok(Response.success(heroDictionaryService.listAll()));
+            if ((name != null && !name.isBlank()) || (country != null && !country.isBlank())) {
+                return ResponseEntity.ok(Response.success(stzbCatalogService.searchHeroes(name, country)));
+            }
+            Map<String, Object> result = new HashMap<>();
+            result.put("catalog", stzbCatalogService.catalogStats());
+            result.put("learned_runtime", heroDictionaryService.listAll());
+            result.put("hint", "查官网武将用 ?name=曹彰 或 /api/hero/100683；learned_runtime 为补充映射");
+            return ResponseEntity.ok(Response.success(result));
         } catch (Exception e) {
             return ResponseEntity.ok(Response.error(e.getMessage()));
         }
@@ -303,16 +315,74 @@ public class StzbController {
                     .toList();
             return ResponseEntity.ok(Response.success(heroDictionaryService.lookupIds(idList)));
         } catch (Exception e) {
-            return ResponseEntity.ok(Response.error("ids 格式错误，示例: /api/hero/lookup?ids=14497,15302"));
+            return ResponseEntity.ok(Response.error("ids 格式错误，示例: /api/hero/lookup?ids=100024,100683"));
         }
     }
 
     @GetMapping("/hero/{heroId}")
     public ResponseEntity<Response> getHero(@PathVariable long heroId) {
         try {
-            return heroDictionaryService.findById(heroId)
-                    .map(ref -> ResponseEntity.ok(Response.success(ref)))
-                    .orElseGet(() -> ResponseEntity.ok(Response.error("尚未学习到 heroId=" + heroId + "，请在游戏里点开该武将详情")));
+            Map<String, Object> data = heroDictionaryService.getHeroView(heroId);
+            if (data == null) {
+                return ResponseEntity.ok(Response.error("stzb_heroes 无 id=" + heroId
+                        + "（若是 runtime ID 可 POST /api/hero 手动补录）"));
+            }
+            return ResponseEntity.ok(Response.success(data));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/skill/{skillId}")
+    public ResponseEntity<Response> getSkill(@PathVariable long skillId) {
+        try {
+            return stzbCatalogService.findSkill(skillId)
+                    .map(s -> ResponseEntity.ok(Response.success(stzbCatalogService.skillToMap(s))))
+                    .orElseGet(() -> ResponseEntity.ok(Response.error("stzb_skills 无 id=" + skillId)));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/skill")
+    public ResponseEntity<Response> searchSkills(@RequestParam(required = false) String name) {
+        try {
+            if (name == null || name.isBlank()) {
+                return ResponseEntity.ok(Response.success(stzbCatalogService.catalogStats()));
+            }
+            return ResponseEntity.ok(Response.success(stzbCatalogService.searchSkills(name)));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/gear/{gearId}")
+    public ResponseEntity<Response> getGear(@PathVariable long gearId) {
+        try {
+            return stzbCatalogService.findGear(gearId)
+                    .map(g -> ResponseEntity.ok(Response.success(stzbCatalogService.gearToMap(g))))
+                    .orElseGet(() -> ResponseEntity.ok(Response.error("stzb_gears 无 id=" + gearId)));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/gear")
+    public ResponseEntity<Response> searchGears(@RequestParam(required = false) String name) {
+        try {
+            if (name == null || name.isBlank()) {
+                return ResponseEntity.ok(Response.success(stzbCatalogService.catalogStats()));
+            }
+            return ResponseEntity.ok(Response.success(stzbCatalogService.searchGears(name)));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error(e.getMessage()));
+        }
+    }
+
+    @GetMapping("/catalog/stats")
+    public ResponseEntity<Response> catalogStats() {
+        try {
+            return ResponseEntity.ok(Response.success(stzbCatalogService.catalogStats()));
         } catch (Exception e) {
             return ResponseEntity.ok(Response.error(e.getMessage()));
         }
@@ -325,13 +395,18 @@ public class StzbController {
             String heroName = (String) body.get("hero_name");
             Integer level = body.get("level") instanceof Number n ? n.intValue() : null;
             Integer star = body.get("star") instanceof Number n ? n.intValue() : null;
+            if (stzbCatalogService.findHero(heroId).isPresent()) {
+                return ResponseEntity.ok(Response.success(
+                        heroDictionaryService.getHeroView(heroId),
+                        "该ID已在官网库 stzb_heroes，无需手动补录"));
+            }
             HeroReference ref = heroDictionaryService.learn(heroId, heroName, "manual", null, level, star, null);
             if (ref == null) {
-                return ResponseEntity.ok(Response.error("hero_id 应为1000~200000，hero_name 应为2~6字纯中文武将名"));
+                return ResponseEntity.ok(Response.error("hero_name 无效，或该ID已在官网库"));
             }
-            return ResponseEntity.ok(Response.success(ref, "武将已保存"));
+            return ResponseEntity.ok(Response.success(ref, "runtime 映射已保存"));
         } catch (Exception e) {
-            return ResponseEntity.ok(Response.error("请传 JSON: {\"hero_id\":10002,\"hero_name\":\"关羽\"}"));
+            return ResponseEntity.ok(Response.error("请传 JSON: {\"hero_id\":15875,\"hero_name\":\"武将名\"}"));
         }
     }
 
@@ -341,22 +416,9 @@ public class StzbController {
             int removed = heroDictionaryService.purgeInvalidEntries();
             Map<String, Object> result = new HashMap<>();
             result.put("removed", removed);
-            result.put("remaining", heroDictionaryService.listAll());
-            result.put("unknown", heroDictionaryService.getUnknownTypeIds());
-            return ResponseEntity.ok(Response.success(result, "已清理误学条目并同步内置表"));
-        } catch (Exception e) {
-            return ResponseEntity.ok(Response.error(e.getMessage()));
-        }
-    }
-
-    @PostMapping("/hero/reimport-seed")
-    public ResponseEntity<Response> reimportHeroSeed() {
-        try {
-            heroDictionaryService.reimportBuiltinSeed();
-            Map<String, Object> result = new HashMap<>();
-            result.put("heroes", heroDictionaryService.listAll());
-            result.put("unknown", heroDictionaryService.getUnknownTypeIds());
-            return ResponseEntity.ok(Response.success(result, "已重新导入 hero_seed.json"));
+            result.put("catalog", stzbCatalogService.catalogStats());
+            result.put("learned_runtime", heroDictionaryService.listAll());
+            return ResponseEntity.ok(Response.success(result, "已清理冗余学习记录"));
         } catch (Exception e) {
             return ResponseEntity.ok(Response.error(e.getMessage()));
         }

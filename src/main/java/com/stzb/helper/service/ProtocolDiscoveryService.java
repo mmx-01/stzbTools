@@ -179,6 +179,7 @@ public class ProtocolDiscoveryService {
         Map<String, Object> result = new HashMap<>();
         result.put("protocols", list);
         result.put("known_parsed", List.of(103, 92, 3686, 21, 949));
+        result.put("catalog", "武将/战法/宝物查 stzb_heroes|stzb_skills|stzb_gears");
         return result;
     }
 
@@ -215,8 +216,10 @@ public class ProtocolDiscoveryService {
             case 949 -> "疑似土地/主城详情(点击主城/土地时出现)";
             case 4159 -> "要塞列表/名称索引(点击驻守或要塞面板时出现)";
             case 6317 -> "建筑wid(点击地图建筑/驻守入口时出现，非武将详情)";
-            case 6314 -> "武将编组/关联ID列表(可能含驻守队伍，需配合武将字典解析)";
-            case 2200 -> "msgType=1玩家状态；msgType=2【魏·武将·骑】标签可与2100 typeId配对";
+            case 6314 -> "驻守编组: 主将ID查 stzb_heroes(卡牌) 或显示未知(runtime)";
+            case 2200 -> "msgType=1玩家状态；msgType=2【魏·武将·骑】标签";
+            case 2100 -> "部队详情: typeId 优先查 stzb_heroes";
+            case 90006, 5210 -> "选中武将/队伍: 卡牌ID直接查 stzb_heroes";
             default -> "";
         };
     }

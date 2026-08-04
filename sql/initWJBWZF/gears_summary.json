@@ -1,0 +1,49 @@
+{
+  "gear_url": "https://stzb.163.com/json/gear_id.json?gameid=g10",
+  "gears": {
+    "total": 78,
+    "fields": [
+      "condition",
+      "desc",
+      "featureGroup",
+      "id",
+      "ironAdvance",
+      "ironEnchant",
+      "ironForge",
+      "name",
+      "obtain",
+      "quality",
+      "skillDesc",
+      "skillName",
+      "type",
+      "woodAdvance",
+      "woodEnchant",
+      "woodForge"
+    ],
+    "by_type": {
+      "其他": 18,
+      "刀": 15,
+      "长兵": 21,
+      "剑": 6,
+      "扇": 6,
+      "弓": 12
+    },
+    "by_quality": {
+      "稀世": 26,
+      "精品": 26,
+      "罕俦": 26
+    },
+    "sample_names": [
+      "戚",
+      "子母刀",
+      "两仪刀",
+      "别鸣",
+      "环首刀",
+      "斜谷环首刀",
+      "铭鸿",
+      "九环刀",
+      "乌金九环刀",
+      "锟铻"
+    ]
+  }
+}
