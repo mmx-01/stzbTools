@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 public class StzbProperties {
 
     private Proxy proxy = new Proxy();
+    private Login login = new Login();
 
     public Proxy getProxy() {
         return proxy;
@@ -15,6 +16,14 @@ public class StzbProperties {
 
     public void setProxy(Proxy proxy) {
         this.proxy = proxy;
+    }
+
+    public Login getLogin() {
+        return login;
+    }
+
+    public void setLogin(Login login) {
+        this.login = login;
     }
 
     public static class Proxy {
@@ -35,6 +44,27 @@ public class StzbProperties {
 
         public void setPort(int port) {
             this.port = port;
+        }
+    }
+
+    public static class Login {
+        private String username = "admin";
+        private String password = "admin";
+
+        public String getUsername() {
+            return username;
+        }
+
+        public void setUsername(String username) {
+            this.username = username;
+        }
+
+        public String getPassword() {
+            return password;
+        }
+
+        public void setPassword(String password) {
+            this.password = password;
         }
     }
 }

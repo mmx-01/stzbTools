@@ -8,19 +8,22 @@ import com.stzb.helper.global.GlobalVariables;
 import com.stzb.helper.global.LogWriter;
 import com.stzb.helper.model.*;
 import com.stzb.helper.parse.DataParser;
+import com.stzb.helper.parse.GameJson;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
 @Component
 public class GamePacketHandler {
 
     private static final LogWriter logger = LogWriter.getInstance();
-    private static final Gson gson = new Gson();
+    private static final Gson gson = GameJson.GSON;
 
     @Autowired
     private com.stzb.helper.service.TeamUserService teamUserService;
@@ -173,9 +176,13 @@ public class GamePacketHandler {
     }
 
     private void parseReport(byte[] data) {
-        logger.write("收到同盟战报消息");
+        int filterPos = GlobalVariables.WebExVar.neededReportPos;
+        logger.write("[考勤战报92] 收到同盟战报包 | 抓取开关="
+                + GlobalVariables.WebExVar.needGetReport
+                + " | 目标wid=" + (filterPos == 0 ? "全部" : filterPos)
+                + " | 入库表=report");
         if (!GlobalVariables.WebExVar.needGetReport) {
-            logger.write("由于未开启获取战报,本次跳过解析");
+            logger.write("[考勤战报92] 未开启抓取，跳过");
             return;
         }
 
@@ -191,24 +198,70 @@ public class GamePacketHandler {
                 for (JsonElement v : jsondata) {
                     JsonArray arr = v.getAsJsonArray();
                     if (arr.size() > 0) {
-                        Report report = gson.fromJson(arr.get(0), Report.class);
+                        JsonObject obj = arr.get(0).getAsJsonObject();
+                        Report report = gson.fromJson(obj, Report.class);
+                        // 兜底：旧 Gson 映射失败时仍能拿到主键
+                        if (report.getBattleId() == null && obj.has("battle_id") && !obj.get("battle_id").isJsonNull()) {
+                            report.setBattleId(obj.get("battle_id").getAsInt());
+                        }
                         reports.add(report);
-                        if (report.getWid() != null && report.getWid().equals(GlobalVariables.WebExVar.neededReportPos)) {
+                        // pos=0：全部入库；否则只存指定坐标
+                        if (filterPos == 0) {
+                            if (report.getWid() != null) {
+                                neededReports.add(report);
+                            }
+                        } else if (report.getWid() != null && report.getWid().equals(filterPos)) {
                             neededReports.add(report);
                         }
                     }
                 }
 
-                logger.write("解析同盟战报成功,共" + reports.size() + "条 符合条件的共" + neededReports.size() + "条");
+                logger.write("[考勤战报92] 本包共" + reports.size() + "条，匹配目标并准备入库 "
+                        + neededReports.size() + "条 → 表 report");
                 if (!neededReports.isEmpty()) {
-                    reportRepository.saveAll(neededReports);
+                    int saved = 0;
+                    for (Report r : neededReports) {
+                        if (r.getBattleId() == null) {
+                            logger.write("[考勤战报92] 跳过：缺少 battle_id | wid=" + r.getWid()
+                                    + " | 攻=" + nv(r.getAttackName()));
+                            continue;
+                        }
+                        try {
+                            reportRepository.save(r);
+                            saved++;
+                            logger.write("[考勤战报92] 已入库 report | battleId=" + r.getBattleId()
+                                    + " | wid=" + r.getWid()
+                                    + " | 攻=" + nv(r.getAttackName()) + "(" + nv(r.getAttackUnionName()) + ")"
+                                    + " | 防=" + nv(r.getDefendName()) + "(" + nv(r.getDefendUnionName()) + ")"
+                                    + " | 地名=" + nv(r.getWidName())
+                                    + " | 驻守=" + r.getGarrison());
+                        } catch (Exception saveEx) {
+                            logger.write("[考勤战报92] 入库失败 battleId=" + r.getBattleId()
+                                    + " | " + saveEx.getMessage());
+                        }
+                    }
+                    logger.write("[考勤战报92] 本包入库完成 " + saved + "/" + neededReports.size() + " 条");
+                } else if (!reports.isEmpty()) {
+                    // 便于确认：收到了战报但不是目标坐标
+                    Set<Integer> otherWids = new LinkedHashSet<>();
+                    for (Report r : reports) {
+                        if (r.getWid() != null) {
+                            otherWids.add(r.getWid());
+                        }
+                    }
+                    logger.write("[考勤战报92] 本包无目标坐标战报，包内wid=" + otherWids
+                            + "（目标=" + filterPos + "）。可打开游戏「同盟→战报」触发拉取");
                 }
             } catch (Exception e) {
-                logger.write("解析同盟战报消息失败: " + e.getMessage());
+                logger.write("[考勤战报92] 解析失败: " + e.getMessage());
             }
         } else {
-            logger.write("解析同盟战报消息失败");
+            logger.write("[考勤战报92] zlib解压失败");
         }
+    }
+
+    private static String nv(Object v) {
+        return v == null ? "-" : String.valueOf(v);
     }
 
     private void parseBattleData(byte[] data) {

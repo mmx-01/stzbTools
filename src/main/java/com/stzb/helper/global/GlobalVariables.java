@@ -13,8 +13,12 @@ public class GlobalVariables {
     public static int needBufSize = 0;
 
     public static class WebExVar {
-        public static int neededReportPos = 0;
-        public static boolean needGetReport = false;
+        /** 考勤战报目标坐标 wid；0 表示不过滤；当前写死只抓该坐标 */
+        public static int neededReportPos = 9730895;
+        /** 默认开启考勤战报抓取（启动即生效，无需再调 /api/report/enable） */
+        public static boolean needGetReport = true;
+        /** 暂时关闭协议发现/武将协议刷屏日志（数据仍静默缓存，可用 /api/capture 查） */
+        public static boolean protocolDiscoveryLogEnabled = false;
         public static boolean needSyncTeamUser = false;
         public static boolean bindIpInfo = false;
         public static boolean needGetBattleData = false;

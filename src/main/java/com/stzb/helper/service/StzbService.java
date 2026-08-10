@@ -129,10 +129,14 @@ public class StzbService {
     public void enableGetReport(int pos) {
         GlobalVariables.WebExVar.neededReportPos = pos;
         GlobalVariables.WebExVar.needGetReport = true;
+        logger.write(pos == 0
+                ? "已开启考勤战报抓取：全部坐标"
+                : "已开启考勤战报抓取：仅 wid=" + pos);
     }
 
     public void disableGetReport() {
         GlobalVariables.WebExVar.needGetReport = false;
+        logger.write("已停止考勤战报抓取");
     }
 
     public long getReportNumByTaskId(int id) {
@@ -214,10 +218,14 @@ public class StzbService {
     public void enableGetBattleReport() {
         GlobalVariables.WebExVar.needGetBattleData = true;
         GlobalVariables.WebExVar.needGetReport = false;
+        logger.write("已开启详细战报，考勤战报暂停");
     }
 
     public void disableGetBattleReport() {
         GlobalVariables.WebExVar.needGetBattleData = false;
+        // 关闭详细战后恢复默认考勤抓取
+        GlobalVariables.WebExVar.needGetReport = true;
+        logger.write("已关闭详细战报，考勤战报恢复默认开启");
     }
 
     public void enableBookData() {

@@ -327,12 +327,52 @@ public class Report {
         this.wid = wid;
     }
 
+    public String getWidName() {
+        return widName;
+    }
+
+    public void setWidName(String widName) {
+        this.widName = widName;
+    }
+
+    public Integer getBattleId() {
+        return battleID;
+    }
+
+    public void setBattleId(Integer battleId) {
+        this.battleID = battleId;
+    }
+
     public String getAttackName() {
         return attackName;
     }
 
     public void setAttackName(String attackName) {
         this.attackName = attackName;
+    }
+
+    public String getAttackUnionName() {
+        return attackUnionName;
+    }
+
+    public void setAttackUnionName(String attackUnionName) {
+        this.attackUnionName = attackUnionName;
+    }
+
+    public String getDefendName() {
+        return defendName;
+    }
+
+    public void setDefendName(String defendName) {
+        this.defendName = defendName;
+    }
+
+    public String getDefendUnionName() {
+        return defendUnionName;
+    }
+
+    public void setDefendUnionName(String defendUnionName) {
+        this.defendUnionName = defendUnionName;
     }
 
     public Integer getGarrison() {

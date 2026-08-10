@@ -1,5 +1,6 @@
 package com.stzb.helper.controller;
 
+import com.stzb.helper.config.StzbProperties;
 import com.stzb.helper.global.GlobalVariables;
 import com.stzb.helper.global.LogWriter;
 import com.stzb.helper.global.Response;
@@ -15,6 +16,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api")
@@ -34,6 +36,29 @@ public class StzbController {
 
     @Autowired
     private com.stzb.helper.service.StzbCatalogService stzbCatalogService;
+
+    @Autowired
+    private StzbProperties stzbProperties;
+
+    @PostMapping("/login")
+    public ResponseEntity<Response> login(@RequestBody Map<String, String> body) {
+        try {
+            String username = body != null ? body.get("username") : null;
+            String password = body != null ? body.get("password") : null;
+            if (username == null || username.isBlank() || password == null || password.isBlank()) {
+                return ResponseEntity.ok(Response.error(401, "用户名或密码不能为空"));
+            }
+            StzbProperties.Login login = stzbProperties.getLogin();
+            if (Objects.equals(username, login.getUsername()) && Objects.equals(password, login.getPassword())) {
+                Map<String, String> data = new HashMap<>();
+                data.put("username", username);
+                return ResponseEntity.ok(Response.success(data, "登录成功"));
+            }
+            return ResponseEntity.ok(Response.error(401, "用户名或密码错误"));
+        } catch (Exception e) {
+            return ResponseEntity.ok(Response.error("登录失败: " + e.getMessage()));
+        }
+    }
 
     @GetMapping("/teamUser")
     public ResponseEntity<Response> getTeamUser(@RequestParam(required = false) String group) {
@@ -110,11 +135,15 @@ public class StzbController {
     }
 
     @PostMapping("/report/enable")
-    public ResponseEntity<Response> enableGetReport(@RequestBody Map<String, Integer> params) {
+    public ResponseEntity<Response> enableGetReport(@RequestBody(required = false) Map<String, Integer> params) {
         try {
-            int pos = params.get("pos");
+            int pos = 0;
+            if (params != null && params.get("pos") != null) {
+                pos = params.get("pos");
+            }
             stzbService.enableGetReport(pos);
-            return ResponseEntity.ok(Response.success(null, "开启获取战报成功"));
+            String msg = pos == 0 ? "开启获取战报成功(全部坐标)" : "开启获取战报成功(仅 wid=" + pos + ")";
+            return ResponseEntity.ok(Response.success(null, msg));
         } catch (Exception e) {
             return ResponseEntity.ok(Response.error(e.getMessage()));
         }

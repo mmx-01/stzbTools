@@ -1,5 +1,6 @@
 package com.stzb.helper.service;
 
+import com.stzb.helper.global.GlobalVariables;
 import com.stzb.helper.global.LogWriter;
 import com.stzb.helper.parse.DataParser;
 import com.stzb.helper.parse.LandProtocolParser;
@@ -61,7 +62,8 @@ public class ProtocolDiscoveryService {
         }
         lastSamples.put(cmdId, sample);
 
-        boolean shouldLog = shouldLogDiscovery(cmdId, text);
+        boolean shouldLog = GlobalVariables.WebExVar.protocolDiscoveryLogEnabled
+                && shouldLogDiscovery(cmdId, text);
         if (shouldLog) {
             logger.write("[协议发现] cmdId=" + cmdId + ", 类型=" + type + ", 解密后长度=" + decoded.length
                     + ", JSON=" + isJson + ", 预览=" + preview.replace('\n', ' '));
@@ -69,6 +71,7 @@ public class ProtocolDiscoveryService {
 
         if (isJson) {
             parseKnownLandProtocol(cmdId, text, shouldLog);
+            // 武将协议日志跟随协议发现开关；数据仍可静默学习/解析
             heroDictionaryService.tryLearnFromProtocol(cmdId, text, shouldLog);
         }
     }
@@ -83,8 +86,10 @@ public class ProtocolDiscoveryService {
                 state.suppressedCount++;
                 if (now - state.lastSummaryAt >= REPEAT_SUMMARY_MS) {
                     state.lastSummaryAt = now;
-                    logger.write("[协议发现] cmdId=" + cmdId + " 相同推送已静音 "
-                            + state.suppressedCount + " 次(游戏后台定时同步，非你操作)");
+                    if (GlobalVariables.WebExVar.protocolDiscoveryLogEnabled) {
+                        logger.write("[协议发现] cmdId=" + cmdId + " 相同推送已静音 "
+                                + state.suppressedCount + " 次(游戏后台定时同步，非你操作)");
+                    }
                     state.suppressedCount = 0;
                 }
                 return false;
